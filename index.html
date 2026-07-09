@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>/placed — the one-stop placement build system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#090b0f;
+    --bg-grid: rgba(255,255,255,0.035);
+    --panel:#10141b;
+    --panel-2:#141922;
+    --border:#232a36;
+    --border-hi:#333d4d;
+    --text:#e9edf3;
+    --text-dim:#8b96a8;
+    --text-dimmer:#5b6576;
+    --amber:#ff9248;
+    --amber-dim:#7a4a24;
+    --cyan:#4fd6c8;
+    --violet:#b39dfb;
+    --green:#5fd989;
+    --red:#ff6969;
+    --radius:10px;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 1px 1px, var(--bg-grid) 1px, transparent 1px) 0 0/28px 28px,
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,146,72,0.08), transparent),
+      radial-gradient(1000px 600px at -10% 20%, rgba(79,214,200,0.06), transparent),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.5;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--amber);color:#1a0f04;}
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--text-dimmer);
+  }
+  .eyebrow.amber{color:var(--amber);}
+  .eyebrow.cyan{color:var(--cyan);}
+  .eyebrow.violet{color:var(--violet);}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 28px;
+    background:rgba(9,11,15,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .brand{font-family:var(--mono);font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+  .topnav{display:flex; gap:22px; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+  .topnav a{text-decoration:none; transition:color .15s;}
+  .topnav a:hover{color:var(--amber);}
+  .topbar-meter{font-family:var(--mono); font-size:12px; color:var(--text-dim); display:flex; align-items:center; gap:8px;}
+  .topbar-meter b{color:var(--amber);}
+  @media (max-width:900px){ .topnav{display:none;} }
+
+  /* ---------- hero ---------- */
+  .hero{
+    max-width:1100px; margin:0 auto; padding:72px 28px 40px;
+  }
+  .hero h1{
+    font-family:var(--mono); font-weight:800;
+    font-size:clamp(28px,5vw,50px);
+    line-height:1.12; margin:18px 0 14px; letter-spacing:-.01em;
+  }
+  .hero h1 .cursor{display:inline-block;width:.5em;background:var(--amber);animation:blink 1s steps(1) infinite; margin-left:4px;}
+  @keyframes blink{50%{opacity:0;}}
+  .hero p.sub{color:var(--text-dim); font-size:16px; max-width:640px; margin:0 0 30px;}
+  .hero .accent{color:var(--amber);}
+  .hero .accent2{color:var(--cyan);}
+
+  .compiler{
+    border:1px solid var(--border); border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    padding:0; overflow:hidden;
+  }
+  .compiler-head{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 14px; border-bottom:1px solid var(--border);
+    font-family:var(--mono); font-size:11px; color:var(--text-dimmer);
+  }
+  .compiler-head .lights span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;}
+  .compiler-body{padding:18px 20px 22px;}
+  .compiler-row{display:flex; justify-content:space-between; align-items:baseline; font-family:var(--mono); font-size:13px; margin-bottom:10px;}
+  .compiler-row .val{color:var(--text);}
+  .barwrap{height:10px; border-radius:6px; background:#1c212b; overflow:hidden; border:1px solid var(--border);}
+  .barfill{height:100%; width:0%; background:linear-gradient(90deg,var(--amber),var(--cyan)); transition:width .4s ease; border-radius:6px;}
+  .compiler-foot{display:flex; justify-content:space-between; margin-top:10px; font-family:var(--mono); font-size:11px; color:var(--text-dimmer);}
+  #readystatus{color:var(--amber); font-weight:600;}
+
+  /* quick jump chips */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:26px;}
+  .chip{
+    font-family:var(--mono); font-size:11.5px; padding:7px 12px; border-radius:999px;
+    border:1px solid var(--border); color:var(--text-dim); text-decoration:none;
+    transition:all .15s;
+  }
+  .chip:hover{border-color:var(--amber); color:var(--amber);}
+
+  /* ---------- sections / modules ---------- */
+  section.module{max-width:1100px; margin:0 auto; padding:50px 28px;}
+  .module-head{display:flex; align-items:baseline; gap:12px; margin-bottom:6px; flex-wrap:wrap;}
+  .module-id{font-family:var(--mono); font-size:12px; color:var(--text-dimmer); border:1px solid var(--border); padding:2px 8px; border-radius:5px;}
+  .module h2{font-family:var(--mono); font-size:26px; margin:0; letter-spacing:-.01em;}
+  .module .desc{color:var(--text-dim); font-size:14.5px; max-width:680px; margin:10px 0 28px;}
+  hr.rule{border:none; border-top:1px solid var(--border); margin:8px 0 30px;}
+
+  /* pattern card grid for DSA */
+  .pattern-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px;}
+  .pattern-card{
+    border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
+    padding:16px 18px; transition:border-color .15s;
+  }
+  .pattern-card:hover{border-color:var(--border-hi);}
+  .pattern-card .pc-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .pattern-card .pc-title{font-family:var(--mono); font-weight:600; font-size:14px; color:var(--text);}
+  .pattern-card .pc-count{font-family:var(--mono); font-size:11px; color:var(--text-dimmer);}
+  .problem-row{
+    display:flex; align-items:center; gap:10px; padding:7px 0;
+    border-top:1px solid #1b202a;
+  }
+  .problem-row:first-of-type{border-top:none;}
+  .problem-row input[type=checkbox]{
+    appearance:none; width:15px; height:15px; min-width:15px; border-radius:4px;
+    border:1px solid var(--border-hi); background:#0d1017; cursor:pointer; position:relative;
+  }
+  .problem-row input[type=checkbox]:checked{background:var(--amber); border-color:var(--amber);}
+  .problem-row input[type=checkbox]:checked::after{
+    content:''; position:absolute; left:4px; top:1px; width:4px; height:8px;
+    border:solid #1a0f04; border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  .problem-row a{
+    flex:1; font-size:13.5px; text-decoration:none; color:var(--text-dim);
+  }
+  .problem-row a:hover{color:var(--amber);}
+  .problem-row.done a{color:var(--text-dimmer); text-decoration:line-through;}
+  .diff{font-family:var(--mono); font-size:9.5px; padding:2px 6px; border-radius:4px; letter-spacing:.05em;}
+  .diff.E{color:var(--green); border:1px solid #1f4a30;}
+  .diff.M{color:var(--amber); border:1px solid #5a3a1c;}
+  .diff.H{color:var(--red); border:1px solid #5a2222;}
+
+  /* resource cards (fundamentals / ai-ml) */
+  .res-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:16px;}
+  .res-card{
+    border:1px solid var(--border); border-radius:var(--radius); background:var(--panel);
+    padding:20px; display:flex; flex-direction:column; gap:10px; text-decoration:none;
+    transition:transform .15s, border-color .15s;
+  }
+  .res-card:hover{transform:translateY(-2px); border-color:var(--amber);}
+  .res-card .tag{font-family:var(--mono); font-size:10.5px; color:var(--text-dimmer);}
+  .res-card h3{margin:0; font-size:16px; font-family:var(--mono);}
+  .res-card p{margin:0; font-size:13px; color:var(--text-dim); line-height:1.5;}
+  .res-card .go{margin-top:auto; font-family:var(--mono); font-size:11.5px; color:var(--cyan); display:flex; align-items:center; gap:5px;}
+  .res-card .go::after{content:'→'; transition:transform .15s;}
+  .res-card:hover .go::after{transform:translateX(3px);}
+
+  /* project cards */
+  .proj-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:16px;}
+  .proj-card{border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); padding:20px;}
+  .proj-card .plevel{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.08em; padding:2px 8px; border-radius:4px; display:inline-block; margin-bottom:10px;}
+  .plevel.core{color:var(--green); border:1px solid #1f4a30;}
+  .plevel.stand{color:var(--amber); border:1px solid #5a3a1c;}
+  .plevel.stretch{color:var(--violet); border:1px solid #423370;}
+  .proj-card h3{margin:0 0 8px; font-size:15.5px; font-family:var(--mono);}
+  .proj-card p{margin:0 0 12px; font-size:13px; color:var(--text-dim);}
+  .stack{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+  .stack span{font-family:var(--mono); font-size:10.5px; color:var(--cyan); border:1px solid #1c3d3a; padding:2px 7px; border-radius:4px;}
+  .proj-card .proves{font-family:var(--mono); font-size:11px; color:var(--text-dimmer); border-top:1px solid #1b202a; padding-top:10px;}
+
+  footer{max-width:1100px; margin:0 auto; padding:40px 28px 80px; color:var(--text-dimmer); font-family:var(--mono); font-size:12px; border-top:1px solid var(--border);}
+  footer a{color:var(--text-dim); text-decoration:underline; text-decoration-color:var(--border-hi);}
+
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--bg);}
+  ::-webkit-scrollbar-thumb{background:var(--border-hi); border-radius:6px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> /placed <span style="color:var(--text-dimmer); font-weight:400;">— build.log</span></div>
+  <div class="topnav">
+    <a href="#dsa">dsa</a>
+    <a href="#fundamentals">core_cs</a>
+    <a href="#sysdesign">sys_design</a>
+    <a href="#aiml">ai_ml</a>
+    <a href="#projects">projects</a>
+    <a href="#extras">extras</a>
+  </div>
+  <div class="topbar-meter">READY: <b id="topPct">0%</b></div>
+</div>
+
+<div class="hero">
+  <p class="eyebrow amber">// placement_prep_system.init()</p>
+  <h1>One stop. Everything required to get placed.<span class="cursor"></span></h1>
+  <p class="sub">No 500-question grind lists. Just the <span class="accent">~75 pattern-defining DSA problems</span>, the best free <span class="accent2">YouTube playlists</span> for every core subject, and the <span style="color:var(--violet)">projects that actually move a resume</span> — all one click away. Progress is tracked locally in your browser.</p>
+
+  <div class="compiler">
+    <div class="compiler-head">
+      <span class="lights"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></span>
+      placement_readiness.build
+    </div>
+    <div class="compiler-body">
+      <div class="compiler-row"><span>DSA patterns cleared</span><span class="val"><span id="dsaDone">0</span>/<span id="dsaTotal">0</span></span></div>
+      <div class="barwrap"><div class="barfill" id="mainBar"></div></div>
+      <div class="compiler-foot">
+        <span id="readystatus">STATUS: NOT STARTED</span>
+        <span id="topPct2">0% READY</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="chips">
+    <a class="chip" href="#dsa">→ DSA Patterns (75)</a>
+    <a class="chip" href="#fundamentals">→ OS · DBMS · CN · OOPs</a>
+    <a class="chip" href="#sysdesign">→ System Design</a>
+    <a class="chip" href="#aiml">→ AI / ML / DL</a>
+    <a class="chip" href="#projects">→ Resume-grade Projects</a>
+    <a class="chip" href="#extras">→ Aptitude · Mock Interviews · Resume</a>
+  </div>
+</div>
+
+<!-- ================= DSA ================= -->
+<section class="module" id="dsa">
+  <div class="module-head"><span class="module-id">MOD_01</span><h2>DSA — the 75 that actually matter</h2></div>
+  <p class="desc">Every LeetCode/InterviewBit grind list has 500+ questions. This is the curated pattern set (Blind75 + NeetCode150 core) — master these 16 patterns and you can solve 90% of what shows up in interviews. Click to solve on LeetCode, check off when done.</p>
+  <div class="pattern-grid" id="patternGrid"></div>
+
+  <p class="eyebrow" style="margin-top:26px;">companion sheets</p>
+  <div class="res-grid" style="margin-top:10px;">
+    <a class="res-card" href="https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/" target="_blank" rel="noopener">
+      <span class="tag">SHEET · STRIVER A2Z</span>
+      <h3>Striver's A2Z DSA Sheet</h3>
+      <p>450-question structured progression if you want full depth after the core 75, with video explanation per topic.</p>
+      <span class="go">takeuforward.org</span>
+    </a>
+    <a class="res-card" href="https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz" target="_blank" rel="noopener">
+      <span class="tag">PLAYLIST · STRIVER</span>
+      <h3>Striver A2Z DSA Course</h3>
+      <p>The full free YouTube course backing the sheet above — every pattern taught from scratch.</p>
+      <span class="go">youtube.com</span>
+    </a>
+    <a class="res-card" href="https://neetcode.io/practice" target="_blank" rel="noopener">
+      <span class="tag">TRACKER · NEETCODE</span>
+      <h3>NeetCode 150 / Roadmap</h3>
+      <p>Same pattern philosophy as this list, with a visual roadmap and video walkthroughs for every problem.</p>
+      <span class="go">neetcode.io</span>
+    </a>
+  </div>
+</section>
+
+<!-- ================= CORE CS FUNDAMENTALS ================= -->
+<section class="module" id="fundamentals">
+  <div class="module-head"><span class="module-id">MOD_02</span><h2>Core CS — OS · DBMS · CN · OOPs</h2></div>
+  <p class="desc">These are asked in every core-technical round regardless of company. One trusted playlist per subject — don't fragment across ten channels.</p>
+  <div class="res-grid" id="fundGrid"></div>
+</section>
+
+<!-- ================= SYSTEM DESIGN ================= -->
+<section class="module" id="sysdesign">
+  <div class="module-head"><span class="module-id">MOD_03</span><h2>System Design (HLD + LLD)</h2></div>
+  <p class="desc">Rare at fresher level but increasingly asked for SDE-1/product-based roles, and essential once you're targeting anything beyond entry-level.</p>
+  <div class="res-grid" id="sysGrid"></div>
+</section>
+
+<!-- ================= AI/ML ================= -->
+<section class="module" id="aiml">
+  <div class="module-head"><span class="module-id">MOD_04</span><h2>AI / ML / Data</h2></div>
+  <p class="desc">Given your specialization — the stack that shows up in AI/ML-focused interviews and case studies, beyond just DSA.</p>
+  <div class="res-grid" id="aimlGrid"></div>
+</section>
+
+<!-- ================= PROJECTS ================= -->
+<section class="module" id="projects">
+  <div class="module-head"><span class="module-id">MOD_05</span><h2>Projects that move a resume</h2></div>
+  <p class="desc">Recruiters skim resumes in ~20 seconds. A project only helps if it demonstrates a skill they're actively hiring for and you can defend every design decision in an interview. Pick one per tier, ship it end-to-end, deploy it — a live link beats a repo nobody clones.</p>
+  <div class="proj-grid" id="projGrid"></div>
+</section>
+
+<!-- ================= EXTRAS ================= -->
+<section class="module" id="extras">
+  <div class="module-head"><span class="module-id">MOD_06</span><h2>Aptitude · Mock Interviews · Resume</h2></div>
+  <p class="desc">The non-coding half of placements that quietly decides outcomes just as much as DSA.</p>
+  <div class="res-grid" id="extraGrid"></div>
+</section>
+
+<footer>
+  <div>/placed — built for placement season. all resources link out to their original creators; check off problems and progress saves locally in your browser (localStorage), nothing leaves your device.</div>
+</footer>
+
+<script>
+/* ---------------- DSA DATA ---------------- */
+const patterns = [
+  {name:"Arrays & Hashing", items:[
+    ["Two Sum","two-sum","E"],
+    ["Contains Duplicate","contains-duplicate","E"],
+    ["Group Anagrams","group-anagrams","M"],
+    ["Top K Frequent Elements","top-k-frequent-elements","M"],
+    ["Product of Array Except Self","product-of-array-except-self","M"],
+    ["Longest Consecutive Sequence","longest-consecutive-sequence","M"],
+  ]},
+  {name:"Two Pointers", items:[
+    ["Valid Palindrome","valid-palindrome","E"],
+    ["3Sum","3sum","M"],
+    ["Container With Most Water","container-with-most-water","M"],
+    ["Trapping Rain Water","trapping-rain-water","H"],
+  ]},
+  {name:"Sliding Window", items:[
+    ["Best Time to Buy and Sell Stock","best-time-to-buy-and-sell-stock","E"],
+    ["Longest Substring Without Repeating Characters","longest-substring-without-repeating-characters","M"],
+    ["Longest Repeating Character Replacement","longest-repeating-character-replacement","M"],
+    ["Minimum Window Substring","minimum-window-substring","H"],
+    ["Sliding Window Maximum","sliding-window-maximum","H"],
+  ]},
+  {name:"Stack", items:[
+    ["Valid Parentheses","valid-parentheses","E"],
+    ["Min Stack","min-stack","M"],
+    ["Evaluate Reverse Polish Notation","evaluate-reverse-polish-notation","M"],
+    ["Daily Temperatures","daily-temperatures","M"],
+    ["Largest Rectangle in Histogram","largest-rectangle-in-histogram","H"],
+  ]},
+  {name:"Binary Search", items:[
+    ["Binary Search","binary-search","E"],
+    ["Search in Rotated Sorted Array","search-in-rotated-sorted-array","M"],
+    ["Find Minimum in Rotated Sorted Array","find-minimum-in-rotated-sorted-array","M"],
+    ["Koko Eating Bananas","koko-eating-bananas","M"],
+    ["Median of Two Sorted Arrays","median-of-two-sorted-arrays","H"],
+  ]},
+  {name:"Linked List", items:[
+    ["Reverse Linked List","reverse-linked-list","E"],
+    ["Merge Two Sorted Lists","merge-two-sorted-lists","E"],
+    ["Linked List Cycle","linked-list-cycle","E"],
+    ["Reorder List","reorder-list","M"],
+    ["Remove Nth Node From End of List","remove-nth-node-from-end-of-list","M"],
+    ["Merge k Sorted Lists","merge-k-sorted-lists","H"],
+  ]},
+  {name:"Trees", items:[
+    ["Invert Binary Tree","invert-binary-tree","E"],
+    ["Maximum Depth of Binary Tree","maximum-depth-of-binary-tree","E"],
+    ["Same Tree","same-tree","E"],
+    ["Subtree of Another Tree","subtree-of-another-tree","E"],
+    ["Binary Tree Level Order Traversal","binary-tree-level-order-traversal","M"],
+    ["Validate Binary Search Tree","validate-binary-search-tree","M"],
+    ["Kth Smallest Element in a BST","kth-smallest-element-in-a-bst","M"],
+    ["Construct Binary Tree from Preorder and Inorder Traversal","construct-binary-tree-from-preorder-and-inorder-traversal","M"],
+    ["Binary Tree Maximum Path Sum","binary-tree-maximum-path-sum","H"],
+    ["Serialize and Deserialize Binary Tree","serialize-and-deserialize-binary-tree","H"],
+  ]},
+  {name:"Tries", items:[
+    ["Implement Trie (Prefix Tree)","implement-trie-prefix-tree","M"],
+    ["Design Add and Search Words Data Structure","design-add-and-search-words-data-structure","M"],
+    ["Word Search II","word-search-ii","H"],
+  ]},
+  {name:"Heap / Priority Queue", items:[
+    ["Kth Largest Element in a Stream","kth-largest-element-in-a-stream","E"],
+    ["Last Stone Weight","last-stone-weight","E"],
+    ["K Closest Points to Origin","k-closest-points-to-origin","M"],
+    ["Task Scheduler","task-scheduler","M"],
+    ["Find Median from Data Stream","find-median-from-data-stream","H"],
+  ]},
+  {name:"Backtracking", items:[
+    ["Subsets","subsets","M"],
+    ["Combination Sum","combination-sum","M"],
+    ["Permutations","permutations","M"],
+    ["Word Search","word-search","M"],
+    ["N-Queens","n-queens","H"],
+  ]},
+  {name:"Graphs", items:[
+    ["Number of Islands","number-of-islands","M"],
+    ["Clone Graph","clone-graph","M"],
+    ["Course Schedule","course-schedule","M"],
+    ["Rotting Oranges","rotting-oranges","M"],
+    ["Pacific Atlantic Water Flow","pacific-atlantic-water-flow","M"],
+    ["Redundant Connection","redundant-connection","M"],
+    ["Word Ladder","word-ladder","H"],
+  ]},
+  {name:"1-D Dynamic Programming", items:[
+    ["Climbing Stairs","climbing-stairs","E"],
+    ["House Robber","house-robber","M"],
+    ["House Robber II","house-robber-ii","M"],
+    ["Longest Increasing Subsequence","longest-increasing-subsequence","M"],
+    ["Coin Change","coin-change","M"],
+    ["Word Break","word-break","M"],
+    ["Decode Ways","decode-ways","M"],
+    ["Maximum Product Subarray","maximum-product-subarray","M"],
+  ]},
+  {name:"2-D Dynamic Programming", items:[
+    ["Unique Paths","unique-paths","M"],
+    ["Longest Common Subsequence","longest-common-subsequence","M"],
+    ["Interleaving String","interleaving-string","M"],
+    ["Edit Distance","edit-distance","H"],
+  ]},
+  {name:"Greedy", items:[
+    ["Maximum Subarray","maximum-subarray","M"],
+    ["Jump Game","jump-game","M"],
+    ["Jump Game II","jump-game-ii","M"],
+    ["Gas Station","gas-station","M"],
+  ]},
+  {name:"Intervals", items:[
+    ["Insert Interval","insert-interval","M"],
+    ["Merge Intervals","merge-intervals","M"],
+    ["Non-overlapping Intervals","non-overlapping-intervals","M"],
+    ["Minimum Number of Arrows to Burst Balloons","minimum-number-of-arrows-to-burst-balloons","M"],
+  ]},
+  {name:"Math & Bit Manipulation", items:[
+    ["Single Number","single-number","E"],
+    ["Number of 1 Bits","number-of-1-bits","E"],
+    ["Missing Number","missing-number","E"],
+    ["Counting Bits","counting-bits","E"],
+    ["Reverse Bits","reverse-bits","E"],
+  ]},
+];
+
+const diffLabel = {E:"EASY",M:"MED",H:"HARD"};
+
+function slugKey(slug){ return "dsa_"+slug; }
+
+function renderPatterns(){
+  const grid = document.getElementById('patternGrid');
+  let totalCount = 0;
+  patterns.forEach((p, pi)=>{
+    totalCount += p.items.length;
+    const card = document.createElement('div');
+    card.className = 'pattern-card';
+    card.innerHTML = `
+      <div class="pc-head">
+        <span class="pc-title">${String(pi+1).padStart(2,'0')} · ${p.name}</span>
+        <span class="pc-count" data-count="${p.name}">0/${p.items.length}</span>
+      </div>
+    `;
+    p.items.forEach(([title, slug, diff])=>{
+      const row = document.createElement('div');
+      row.className = 'problem-row';
+      row.innerHTML = `
+        <input type="checkbox" id="${slugKey(slug)}">
+        <a href="https://leetcode.com/problems/${slug}/" target="_blank" rel="noopener">${title}</a>
+        <span class="diff ${diff}">${diffLabel[diff]}</span>
+      `;
+      card.appendChild(row);
+    });
+    grid.appendChild(card);
+  });
+  document.getElementById('dsaTotal').textContent = totalCount;
+}
+
+function loadProgress(){
+  patterns.forEach(p=>{
+    let done = 0;
+    p.items.forEach(([title, slug])=>{
+      const cb = document.getElementById(slugKey(slug));
+      const saved = localStorage.getItem(slugKey(slug)) === '1';
+      cb.checked = saved;
+      if(saved){ cb.closest('.problem-row').classList.add('done'); done++; }
+      cb.addEventListener('change', ()=>{
+        localStorage.setItem(slugKey(slug), cb.checked ? '1' : '0');
+        cb.closest('.problem-row').classList.toggle('done', cb.checked);
+        updateProgress();
+      });
+    });
+    document.querySelector(`[data-count="${p.name}"]`).textContent = `${done}/${p.items.length}`;
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  let total = 0, done = 0;
+  patterns.forEach(p=>{
+    let pdone = 0;
+    p.items.forEach(([title, slug])=>{
+      total++;
+      if(localStorage.getItem(slugKey(slug)) === '1'){ done++; pdone++; }
+    });
+    const el = document.querySelector(`[data-count="${p.name}"]`);
+    if(el) el.textContent = `${pdone}/${p.items.length}`;
+  });
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('dsaDone').textContent = done;
+  document.getElementById('mainBar').style.width = pct+'%';
+  document.getElementById('topPct').textContent = pct+'%';
+  document.getElementById('topPct2').textContent = pct+'% READY';
+  const status = document.getElementById('readystatus');
+  if(pct === 0) status.textContent = 'STATUS: NOT STARTED';
+  else if(pct < 30) status.textContent = 'STATUS: COMPILING…';
+  else if(pct < 70) status.textContent = 'STATUS: IN PROGRESS';
+  else if(pct < 100) status.textContent = 'STATUS: NEARLY READY';
+  else status.textContent = 'STATUS: BUILD PASSED ✓';
+}
+
+/* ---------------- RESOURCE CARDS ---------------- */
+function card(tag,title,desc,url,domain){
+  return `<a class="res-card" href="${url}" target="_blank" rel="noopener">
+    <span class="tag">${tag}</span>
+    <h3>${title}</h3>
+    <p>${desc}</p>
+    <span class="go">${domain}</span>
+  </a>`;
+}
+
+document.getElementById('fundGrid').innerHTML = [
+  card("PLAYLIST · GATE SMASHERS","Operating Systems", "Processes, scheduling, deadlocks, memory management, paging, file systems — the exact topics asked in core rounds.", "https://www.youtube.com/playlist?list=PLxCzCOWd7aiGz9donHRrE9I3Mwn6XdP8p","youtube.com"),
+  card("PLAYLIST · GATE SMASHERS","DBMS", "ER model, normalization, transactions, concurrency control, indexing — plus a full SQL queries playlist.", "https://www.youtube.com/playlist?list=PLxCzCOWd7aiFAN6I8CuViBuCdJgiOkT2Y","youtube.com"),
+  card("PLAYLIST · GATE SMASHERS","SQL — Queries & Subqueries", "Hands-on SQL: joins, group by, subqueries, correlated queries — the part that actually shows up in coding rounds.", "https://www.youtube.com/playlist?list=PLxCzCOWd7aiFbom4rYyl5qROgqYuCuAPD","youtube.com"),
+  card("PLAYLIST · GATE SMASHERS","Computer Networks", "OSI/TCP-IP model, switching, routing, application layer protocols — asked constantly at networking-heavy companies.", "https://www.youtube.com/playlist?list=PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_","youtube.com"),
+  card("COURSE · APNA COLLEGE","Java + OOPs + DSA", "OOPs fundamentals (encapsulation, inheritance, polymorphism, abstraction) taught alongside Java syntax and DSA — the most commonly asked theory round after DBMS.", "https://www.youtube.com/playlist?list=PLfqMhTWNBTe3LtFWcvwpqTkUSlB32kJop","youtube.com"),
+].join('');
+
+document.getElementById('sysGrid').innerHTML = [
+  card("PLAYLIST · GAURAV SEN","System Design Fundamentals", "~30 videos: load balancing, caching, sharding, consistent hashing, CAP theorem, and case studies (Netflix, Tinder, WhatsApp).", "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX","youtube.com"),
+  card("REFERENCE · GITHUB","System Design Primer", "The most-starred system design reference on GitHub — scalability concepts with diagrams, organized by topic.", "https://github.com/donnemartin/system-design-primer","github.com"),
+  card("PRACTICE · NEETCODE","System Design Roadmap", "Structured path from fundamentals to mock interview style HLD questions, video walkthroughs included.", "https://neetcode.io/roadmap","neetcode.io"),
+].join('');
+
+document.getElementById('aimlGrid').innerHTML = [
+  card("PLAYLIST · KRISH NAIK","Complete Machine Learning", "Regression, classification, ensemble methods, model evaluation — end to end with hands-on code.", "https://www.youtube.com/playlist?list=PLZoTAELRMXVPBTrWtJkn3wWQxZkmTXGwe","youtube.com"),
+  card("PLAYLIST · KRISH NAIK","Deep Learning & NLP", "Neural nets, CNNs, RNNs/LSTMs, transformers and NLP fundamentals in one continuous playlist.", "https://www.youtube.com/playlist?list=PLZoTAELRMXVPGU70ZGsckrMdr0FteeRUi","youtube.com"),
+  card("COURSE · KAGGLE LEARN","Kaggle Micro-courses", "Free, short, hands-on notebooks: Pandas, Intro/Intermediate ML, Feature Engineering, SQL, Deep Learning.", "https://www.kaggle.com/learn","kaggle.com"),
+  card("COURSE · FAST.AI","Practical Deep Learning", "Top-down, code-first deep learning course — build real models in lesson 1 instead of starting from theory.", "https://course.fast.ai/","course.fast.ai"),
+].join('');
+
+document.getElementById('extraGrid').innerHTML = [
+  card("PRACTICE · GEEKSFORGEEKS","Aptitude & CS Quizzes", "Quantitative aptitude, logical reasoning, and subject-wise MCQs used in most first-round screening tests.", "https://www.geeksforgeeks.org/aptitude/quantitative-aptitude/","geeksforgeeks.org"),
+  card("PRACTICE · INTERVIEWBIT","Interview Prep + Company Guides", "Topic-wise practice plus company-specific interview experience threads.", "https://www.interviewbit.com/","interviewbit.com"),
+  card("MOCK · PRAMP","Free Peer Mock Interviews", "Live, timed mock interviews with real peers for both DSA and behavioral rounds — no cost.", "https://www.pramp.com/","pramp.com"),
+  card("REFERENCE · GITHUB","Tech Interview Handbook", "Resume tips, behavioral question bank (STAR method), and a curated study plan by prep timeline.", "https://github.com/yangshun/tech-interview-handbook","github.com"),
+].join('');
+
+/* ---------------- PROJECT IDEAS ---------------- */
+const projects = [
+  {level:"core", label:"Core", title:"Full-Stack App with Auth + Real DB", desc:"A CRUD product (bookings, marketplace, tracker) with real authentication, relational schema, and a deployed live link. Proves you can ship, not just tutorial-follow.", stack:["React/Vite","Node/Express or FastAPI","Postgres","JWT auth","Vercel + Render"], proves:"proves → full-stack ownership, DB design, deployment"},
+  {level:"stand", label:"Standout", title:"RAG App over Your Own Documents", desc:"Upload PDFs → chunk + embed → vector search → LLM answers with citations. Add a chat UI. This is the single most in-demand AI/ML-adjacent project right now.", stack:["FastAPI","ChromaDB/pgvector","Groq/OpenAI API","React"], proves:"proves → applied LLM engineering, not just model calls"},
+  {level:"stand", label:"Standout", title:"Real-Time System with WebSockets", desc:"Live collaboration, multiplayer, or streaming data dashboard — anything where state syncs across clients in real time.", stack:["WebSocket/Socket.io","Redis pub/sub","React"], proves:"proves → concurrency, real-time architecture thinking"},
+  {level:"stretch", label:"Stretch", title:"ML Model Served as an API", desc:"Train a model (even a modest one), wrap it in an inference API with proper input validation, containerize it, and deploy it — not just a notebook.", stack:["scikit-learn/PyTorch","FastAPI","Docker","Render/HuggingFace Spaces"], proves:"proves → MLOps basics: the gap most ML resumes miss"},
+  {level:"core", label:"Core", title:"System Design Case Study Write-up", desc:"Pick one (URL shortener, rate limiter, notification system) and design + partially implement it, documenting trade-offs. Great LLD/HLD interview talking point.", stack:["Any backend stack","Draw.io/Excalidraw for diagrams"], proves:"proves → you can reason about scale, not just code"},
+  {level:"stretch", label:"Stretch", title:"Chrome Extension or CLI Dev Tool", desc:"A tool that solves your own workflow pain (like a repo README generator, a snippet manager) — small in scope but shows product thinking and polish.", stack:["JS/TS","Manifest V3","or Python + Click"], proves:"proves → initiative, developer empathy, self-directed scoping"},
+];
+
+document.getElementById('projGrid').innerHTML = projects.map(p=>`
+  <div class="proj-card">
+    <span class="plevel ${p.level}">${p.label}</span>
+    <h3>${p.title}</h3>
+    <p>${p.desc}</p>
+    <div class="stack">${p.stack.map(s=>`<span>${s}</span>`).join('')}</div>
+    <div class="proves">${p.proves}</div>
+  </div>
+`).join('');
+
+renderPatterns();
+loadProgress();
+</script>
+</body>
+</html>
